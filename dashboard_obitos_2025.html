@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Declarações de Óbito 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    background: #f3f4f6;
+    color: #1f2937;
+  }
+  header {
+    background: linear-gradient(120deg, #1e3a8a, #6d28d9);
+    color: white;
+    padding: 28px 40px;
+  }
+  header h1 { margin: 0; font-size: 24px; font-weight: 800; }
+  header p { margin: 6px 0 0; opacity: 0.85; font-size: 14px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px 20px 60px; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: -34px auto 24px;
+    max-width: 1280px;
+  }
+  .kpi-card {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    border: 1px solid #eef0f3;
+  }
+  .kpi-card .label { font-size: 12.5px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;}
+  .kpi-card .value { font-size: 28px; font-weight: 800; margin-top: 6px; }
+  .kpi-card .sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  .grid .full { grid-column: 1 / -1; }
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 18px 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    border: 1px solid #eef0f3;
+  }
+  .card h3 { margin: 0 0 12px; font-size: 15.5px; color: #1f2937; }
+  .chart-wrap { position: relative; }
+  .legend-row { font-size: 13.5px; margin: 6px 0; color: #374151; }
+  .legend-row .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
+  .legend-row b { margin-left: 4px; }
+  .legend-row .muted { color:#9ca3af; }
+  .side-card { display:flex; flex-direction:column; justify-content:center; }
+  table.medicos { width:100%; border-collapse: collapse; font-size: 13px; }
+  table.medicos th { text-align:left; padding:8px 10px; background:#f9fafb; border-bottom:2px solid #e5e7eb; position:sticky; top:0; }
+  table.medicos td { padding:6px 10px; border-bottom:1px solid #f1f2f4; }
+  table.medicos tr:hover td { background:#f8fafc; }
+  .scroll-table { max-height: 420px; overflow-y: auto; border-radius: 8px; }
+  footer { text-align:center; color:#9ca3af; font-size:12px; padding: 20px; }
+  .note { font-size: 12px; color:#9ca3af; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 Dashboard – Relatório de Óbitos 2025</h1>
+  <p>Consolidado de Janeiro a Dezembro/2025 · 1,218 registros analisados</p>
+</header>
+
+<div class="container">
+  <div class="kpis">
+    <div class="kpi-card">
+      <div class="label">Total de Declarações</div>
+      <div class="value">1,217</div>
+      <div class="sub">Nº Declaração de Óbito</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Média de Idade</div>
+      <div class="value">73.8 anos</div>
+      <div class="sub">864 registros com idade válida</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Abordados</div>
+      <div class="value">34 <span style="font-size:14px;color:#9ca3af;font-weight:600;">(4.4%)</span></div>
+      <div class="sub">Não abordados: 732 (95.6%)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Médicos Distintos</div>
+      <div class="value">262</div>
+      <div class="sub">Responsáveis pelas notificações</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card full">
+      <h3>Nº de Declarações de Óbito por Mês</h3>
+      <div class="chart-wrap" style="height:340px;"><canvas id="chartMes"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Média de Idade por Mês</h3>
+      <div class="chart-wrap" style="height:320px;"><canvas id="chartIdade"></canvas></div>
+    </div>
+
+    <div class="card" style="display:flex; gap:14px; align-items:center;">
+      <div style="flex:1;">
+        <h3>Distribuição da Contra-indicação</h3>
+        <div class="chart-wrap" style="height:260px;"><canvas id="chartContra"></canvas></div>
+      </div>
+      <div class="side-card" style="min-width:190px;">
+        <div style="font-weight:700; margin-bottom:6px; font-size:13px; color:#374151;">Resumo</div>
+        <div class="legend-row"><span class="dot" style="background:#2563eb"></span>Contra indicação pela idade <b>341</b> <span class="muted">(42.4%)</span></div><div class="legend-row"><span class="dot" style="background:#f59e0b"></span>Livre para abordagem <b>316</b> <span class="muted">(39.3%)</span></div><div class="legend-row"><span class="dot" style="background:#ef4444"></span>Contra indicação pela doença <b>147</b> <span class="muted">(18.3%)</span></div>
+        <div class="note">*"Contra-indicação" é um campo categórico (não numérico); a métrica exibida é a distribuição percentual, não uma média aritmética.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Abordados x Não Abordados</h3>
+      <div class="chart-wrap" style="height:320px;"><canvas id="chartAbordado"></canvas></div>
+    </div>
+
+    <div class="card full">
+      <h3>Top 15 Médicos por Nº de Declarações de Óbito</h3>
+      <div class="chart-wrap" style="height:480px;"><canvas id="chartMedico"></canvas></div>
+    </div>
+
+    <div class="card full">
+      <h3>Tabela completa – Declarações por Médico (262 médicos)</h3>
+      <div class="scroll-table">
+        <table class="medicos">
+          <thead><tr><th>Médico</th><th>Qtde de Declarações</th></tr></thead>
+          <tbody><tr><td>RENATA IANA ELIAS CRUZ</td><td>41</td></tr><tr><td>VITOR GENNARI</td><td>31</td></tr><tr><td>LUARA FRUGOLI</td><td>29</td></tr><tr><td>ALINE BURATTI</td><td>28</td></tr><tr><td>PEDRO GUSTAVO MENEZES GUIMARAES</td><td>21</td></tr><tr><td>JESSICA YACHIO WIEZEL</td><td>19</td></tr><tr><td>DOUGLAS ROBERTO ZAMARIM</td><td>18</td></tr><tr><td>RODRIGO ARTHUR DE FARIA</td><td>17</td></tr><tr><td>LAIS FERREIRA SILVA</td><td>17</td></tr><tr><td>LAIS FERREIRA</td><td>17</td></tr><tr><td>MOISES DE OLIVEIRA LARA</td><td>17</td></tr><tr><td>THALLYSON PORTO</td><td>15</td></tr><tr><td>PEDRO GUIMARAES</td><td>15</td></tr><tr><td>RENATA IANA ELIAS</td><td>15</td></tr><tr><td>LUIZ CELSO ZANOTTO MANFIO</td><td>15</td></tr><tr><td>LAURA MORETTI VIDOTTO</td><td>14</td></tr><tr><td>LUIZ FERNANDO COIMBRA</td><td>13</td></tr><tr><td>RAPHE MASSAD NETO</td><td>12</td></tr><tr><td>MARCELO PAPA SPADA</td><td>12</td></tr><tr><td>MARIA EMILIA MONTAGNER</td><td>11</td></tr><tr><td>SAMANTHA NIKOLAIDES BALLONI</td><td>9</td></tr><tr><td>LORRAYNE PEREIRA RAMOS</td><td>9</td></tr><tr><td>RAFAEL ANGELO TINELI</td><td>9</td></tr><tr><td>GIOVANA RASERA AMBROSANO</td><td>9</td></tr><tr><td>LUCIANA MARCOLINO TINELI</td><td>8</td></tr><tr><td>LUIZ CELSO MANFIO</td><td>8</td></tr><tr><td>WILSON BALLASSINI</td><td>8</td></tr><tr><td>LAIS FERREIRA SILVIA</td><td>8</td></tr><tr><td>RENATA IANA</td><td>7</td></tr><tr><td>RAFAELA MORETTO MARCHIORO</td><td>7</td></tr><tr><td>LUIZ CELSO Z.MANFIO</td><td>7</td></tr><tr><td>ANTONIO ANANIAS FILHO</td><td>7</td></tr><tr><td>CAROLINE DUCATTI MEME</td><td>7</td></tr><tr><td>MOISES LARA</td><td>7</td></tr><tr><td>LUIZ CELSO</td><td>6</td></tr><tr><td>DOUGLAS R ZAMARIM</td><td>6</td></tr><tr><td>JOAO CARLOS DE MENEZES</td><td>6</td></tr><tr><td>DOUGLAS ZAMARIM</td><td>6</td></tr><tr><td>LUIZ CELSO Z. MANFIO</td><td>6</td></tr><tr><td>RENATA CRUZ</td><td>6</td></tr><tr><td>GUMERCINDO ANDRE CARDOSO DIAS</td><td>5</td></tr><tr><td>MEICY STRAUS</td><td>5</td></tr><tr><td>THALLYSON R. B. PORTO</td><td>5</td></tr><tr><td>JESSICA Y.WIEZEL</td><td>5</td></tr><tr><td>WILSON PACHECO BALLASSINI</td><td>5</td></tr><tr><td>WILSON BALLASSIN</td><td>4</td></tr><tr><td>THALLYSON R.B.PORTO</td><td>4</td></tr><tr><td>LAURA FRUGOLI</td><td>4</td></tr><tr><td>JESSICA YACHIP WIEZEI</td><td>4</td></tr><tr><td>RAFAEL TINELI</td><td>4</td></tr><tr><td>MATHEUS MACIEL BALLASSINI</td><td>4</td></tr><tr><td>MEICY CAROLINE STRAUS DA COSTA</td><td>4</td></tr><tr><td>MARCOS DE CASTRO</td><td>4</td></tr><tr><td>ANA LYGIA CARVALHO</td><td>3</td></tr><tr><td>GUILHERME REIS RODRIGUES ALVES</td><td>3</td></tr><tr><td>GIOVANA RASERA</td><td>3</td></tr><tr><td>LILIAN MOTTA MONTEIRO DE CARVALHO</td><td>3</td></tr><tr><td>LORRAYNE RAMOS</td><td>3</td></tr><tr><td>LUARA FRUGOLLI</td><td>3</td></tr><tr><td>LUCAS BONTEMPO AKIRA</td><td>3</td></tr><tr><td>LUCAS RENOFIO</td><td>3</td></tr><tr><td>LUCIANA MARCOLINO TINELLI</td><td>3</td></tr><tr><td>RAFAELA MORETTO</td><td>3</td></tr><tr><td>SUZANA JAGLE</td><td>3</td></tr><tr><td>MARCELO CARVALHO E SILVA</td><td>3</td></tr><tr><td>MARIA CRISTINA PETRINI</td><td>3</td></tr><tr><td>MATHEUS M. BALASSINI</td><td>3</td></tr><tr><td>MURILO PIVA</td><td>3</td></tr><tr><td>ORIVAL MACRUZ</td><td>3</td></tr><tr><td>PAOLA FORNAZARI MANIASSO</td><td>3</td></tr><tr><td>ALINE BURATI</td><td>3</td></tr><tr><td>CAROLINE DUCATTI</td><td>3</td></tr><tr><td>ESTELA MARA MONTEIRO TERRA</td><td>3</td></tr><tr><td>GABRIELA B.NICOLELA</td><td>3</td></tr><tr><td>GABRIELA BARSANIE NICOLELA</td><td>3</td></tr><tr><td>PAOLA FORNAZARI MATIASSO</td><td>3</td></tr><tr><td>ELAISE G MARTINS</td><td>3</td></tr><tr><td>GABRIELA NICOLELA</td><td>3</td></tr><tr><td>THIAGO DIAS</td><td>2</td></tr><tr><td>FELIPE CONCEIÇÃO ANANIAS</td><td>2</td></tr><tr><td>LUCIANA MARCOLINO</td><td>2</td></tr><tr><td>CLEINE BARBOSA</td><td>2</td></tr><tr><td>FABIO GRANATO</td><td>2</td></tr><tr><td>LUIZ CELSO ZANETTO</td><td>2</td></tr><tr><td>RAYSSA CHAMMA</td><td>2</td></tr><tr><td>RAUL CESAR SALVA RAMOS</td><td>2</td></tr><tr><td>CESAR CALIL A. FURLAN</td><td>2</td></tr><tr><td>SIDNEI BERTHOLDI FILHO</td><td>2</td></tr><tr><td>SARAH MELLO DE MACEDO</td><td>2</td></tr><tr><td>DAVI KLAVA</td><td>2</td></tr><tr><td>MARCELO PARA SPADA</td><td>2</td></tr><tr><td>MARCO ANTONIO GOUVEIA DE QUEIROZ</td><td>2</td></tr><tr><td>RAFAEL ANGELO TIMELI</td><td>2</td></tr><tr><td>ESTELA M.M.TERRA</td><td>2</td></tr><tr><td>RAPHE M.NETO</td><td>2</td></tr><tr><td>RAFAEL A.TINELLI</td><td>2</td></tr><tr><td>ENRIQUE CANDIA EYZAGUIRRE</td><td>2</td></tr><tr><td>PHYLUVIO MENDES DA SILVA</td><td>2</td></tr><tr><td>MAURICIO EDVALDO BATTISTINI MARQUES</td><td>2</td></tr><tr><td>ENRIQUE CANDIA</td><td>2</td></tr><tr><td>ENRICO RODRIGUES BIEGAS</td><td>2</td></tr><tr><td>MURILO A.PIVA</td><td>2</td></tr><tr><td>PEDRO GUSTAVO MENEZES</td><td>2</td></tr><tr><td>MURILO ANGELI PIVA</td><td>2</td></tr><tr><td>ELOISA BARREIRA DE OLIVEIRA</td><td>2</td></tr><tr><td>NATALIA ARTHUR VIEIRA</td><td>2</td></tr><tr><td>CELIO FORTES GOMES</td><td>2</td></tr><tr><td>JESSICA  WIEZEL</td><td>2</td></tr><tr><td>RODRIGO A. DE FARIA</td><td>2</td></tr><tr><td>IVANA A. D. PACHECO</td><td>2</td></tr><tr><td>RODRIGO FARIA</td><td>2</td></tr><tr><td>ANA LYGIA R.DE CARVALHO</td><td>2</td></tr><tr><td>RAFAEL ANGELO TIVELI</td><td>2</td></tr><tr><td>WILSON P.BALLASSINI</td><td>2</td></tr><tr><td>CARLOS SALLES</td><td>2</td></tr><tr><td>SAMANTHA NIKOLAIDES</td><td>2</td></tr><tr><td>WILSON P BALLASSINI</td><td>2</td></tr><tr><td>KAREN LEITE D AVILA REIS</td><td>2</td></tr><tr><td>GUMERCINDO ANDRE C.DIAS</td><td>2</td></tr><tr><td>GUMERCINDO ANDRE C DIAS</td><td>2</td></tr><tr><td>FRANCISCO ALEXANDRE FERREIRA</td><td>2</td></tr><tr><td>ANA LYGIA ROCHITTI DE CARVALHO</td><td>2</td></tr><tr><td>ANNA LISSA</td><td>2</td></tr><tr><td>SAMANTHA BALLONI</td><td>2</td></tr><tr><td>ANTONIO AMAURI GROPPO</td><td>2</td></tr><tr><td>JESSICA YACHIO</td><td>2</td></tr><tr><td>Ç.</td><td>1</td></tr><tr><td>RAFAEL ANGELO</td><td>1</td></tr><tr><td>CARLOS AUGUSTO F SALLES</td><td>1</td></tr><tr><td>PRISCILA DE GRAFF RUIZ</td><td>1</td></tr><tr><td>RAFAELA MORETTO MA</td><td>1</td></tr><tr><td>PHYLUVIO MENDES S.CINTRA</td><td>1</td></tr><tr><td>PHYLUVIO MENDES DA SILVA CINTRA</td><td>1</td></tr><tr><td>ANA LYGIA R. DECARVALHO</td><td>1</td></tr><tr><td>PHYLUVIO MENDES</td><td>1</td></tr><tr><td>PERCI BUCHIDID</td><td>1</td></tr><tr><td>PEDRO TOURINHO DE SIQUEIRA</td><td>1</td></tr><tr><td>RAFAELA MORETTO MACHIORO</td><td>1</td></tr><tr><td>PEDRO GUSTAVO MENEZES GUIMAR</td><td>1</td></tr><tr><td>ANDRE LUIZ LOURENÇO DA SILVA</td><td>1</td></tr><tr><td>ANDRE LUIZ SILVA</td><td>1</td></tr><tr><td>ADRIANA RIOS VALVANO</td><td>1</td></tr><tr><td>PEDRO GUSTAVO M. GUIMARAES</td><td>1</td></tr><tr><td>RAFAELA MORETTO MARCHIORE</td><td>1</td></tr><tr><td>PEDRO G.M GUIMARÃES</td><td>1</td></tr><tr><td>ANA LIGGIA ROCHITTI DE CARVALHO</td><td>1</td></tr><tr><td>VIVIANE ZUELLER DE MORAES</td><td>1</td></tr><tr><td>VIVIANE DE MORAES</td><td>1</td></tr><tr><td>VITOR GERMANI DA COSTA MARQUES</td><td>1</td></tr><tr><td>,</td><td>1</td></tr><tr><td>VITOR GENNARI DA COSTA MARQUES</td><td>1</td></tr><tr><td>CELIO FORTE GOMES</td><td>1</td></tr><tr><td>VIVIANE ZVERTER DE MORAES</td><td>1</td></tr><tr><td>THIAGO DIAS BAUMGRATZ</td><td>1</td></tr><tr><td>RAFAEL ROCHELLE</td><td>1</td></tr><tr><td>CESAR CALIL ABRAO FURLAN</td><td>1</td></tr><tr><td>THEYLON WILKER SOUZA SILVA</td><td>1</td></tr><tr><td>THALLYSSON RUAN BRILHANTE PORTO</td><td>1</td></tr><tr><td>THALLYSSON  R.B. PORTO</td><td>1</td></tr><tr><td>CESAR KALIL A. FURLAN</td><td>1</td></tr><tr><td>THALLYSON RUAN BRILHANTE PORTO</td><td>1</td></tr><tr><td>SARAH M.HORTENSE</td><td>1</td></tr><tr><td>WILSON PACHECO BALLASINI</td><td>1</td></tr><tr><td>CARLOS AUGUSTO FERREIRA SALLES</td><td>1</td></tr><tr><td>CLEINE S.R. BARBOSA</td><td>1</td></tr><tr><td>THALLSON PERTO</td><td>1</td></tr><tr><td>DANILA CASOTTI</td><td>1</td></tr><tr><td>ALICE BORGES GOUVEA</td><td>1</td></tr><tr><td>SIFNEI BERTHOLDI</td><td>1</td></tr><tr><td>SIDNEI UMBERTO BERTHOLDI FILHO</td><td>1</td></tr><tr><td>AMANDO C.CUNHA JR.</td><td>1</td></tr><tr><td>AMANDO CAMARGO CUNHA</td><td>1</td></tr><tr><td>SHEILA G.GIOVANONE</td><td>1</td></tr><tr><td>SCHEILA GIMENEZ GIANONI</td><td>1</td></tr><tr><td>AMANDO CAMARGO CUNHA JR</td><td>1</td></tr><tr><td>ANA LIGGIA</td><td>1</td></tr><tr><td>RAFAEL ANGELO TINELO</td><td>1</td></tr><tr><td>CHRISTIAN SKAFF NOVELI</td><td>1</td></tr><tr><td>GUMERCINDO ANDRE CARDOSO</td><td>1</td></tr><tr><td>GUMERCINDO DIAS</td><td>1</td></tr><tr><td>HENRIQUE CANDIA EYZANGUIRRE</td><td>1</td></tr><tr><td>HENRIQUE MARINO</td><td>1</td></tr><tr><td>IVANA PACHECO</td><td>1</td></tr><tr><td>JESSICA WIEZE</td><td>1</td></tr><tr><td>JOAO ANTONIO M.GUIMARAES</td><td>1</td></tr><tr><td>JOAO FLAVIO GOMES FARIA</td><td>1</td></tr><tr><td>KAMILA DE BESSA PENTEADO</td><td>1</td></tr><tr><td>SUZAMO JANGLE</td><td>1</td></tr><tr><td>ROGERIO AMALFI</td><td>1</td></tr><tr><td>LAIS PEREIRA SILVA</td><td>1</td></tr><tr><td>LAIS SILVA</td><td>1</td></tr><tr><td>LAUR MORETTI VIDOTTO</td><td>1</td></tr><tr><td>LAURA M VIDOTTO</td><td>1</td></tr><tr><td>LAURA MORETTI VIDOTO</td><td>1</td></tr><tr><td>RENATO SALTAO FERRACCIU</td><td>1</td></tr><tr><td>LILIAN CARVALHO</td><td>1</td></tr><tr><td>LILIAN M. M. CARVALHO</td><td>1</td></tr><tr><td>LILIAN MOTTA</td><td>1</td></tr><tr><td>KAREN LEITE D'AVILA REIS</td><td>1</td></tr><tr><td>DRA. LUARA FRUGO</td><td>1</td></tr><tr><td>EDUARDO SALVADOR</td><td>1</td></tr><tr><td>ENRIQUE EYZAGUIRRE</td><td>1</td></tr><tr><td>ESTER BLANC VIEIRA</td><td>1</td></tr><tr><td>EVANDRO ADRIANI PRESSOTTI</td><td>1</td></tr><tr><td>EVILYNAMBROSANO ANTONIO</td><td>1</td></tr><tr><td>FABIO R GRANATO</td><td>1</td></tr><tr><td>FABIO R.GRANATTO</td><td>1</td></tr><tr><td>FELIPE ANANIAS</td><td>1</td></tr><tr><td>GIOVANA ROSEIRA AMBROSANO</td><td>1</td></tr><tr><td>FERNANDA MONTRONI</td><td>1</td></tr><tr><td>FERNANDA R MONTOVANI</td><td>1</td></tr><tr><td>FERNANDA RIBEIRO MONTRONI</td><td>1</td></tr><tr><td>FERNANDA RIOS VALVANO</td><td>1</td></tr><tr><td>FERNANDO F GRENGA</td><td>1</td></tr><tr><td>FLAVIO RENZO URQUIZA HIGA</td><td>1</td></tr><tr><td>FRANCISCO A.FERREIRA</td><td>1</td></tr><tr><td>FÁBIO RICARDO GRANATO</td><td>1</td></tr><tr><td>GABRIELA BARSANTE NICOLELA</td><td>1</td></tr><tr><td>GIOVANA RASERA AMBROSIO</td><td>1</td></tr><tr><td>FERNANDA DE PAIVA MOSQUERA WEBER</td><td>1</td></tr><tr><td>MARCO ANTONIO GOUVEIA</td><td>1</td></tr><tr><td>MARCOS MENDES</td><td>1</td></tr><tr><td>MARIA CRISTINA C.A.PETRINI</td><td>1</td></tr><tr><td>MARIA MONTAGNER</td><td>1</td></tr><tr><td>MARIANA ROSSI DA SILVA</td><td>1</td></tr><tr><td>MARIANA SANTESSO ROSSI DA SILVA</td><td>1</td></tr><tr><td>MATHEUS BALLASSINI</td><td>1</td></tr><tr><td>MAURICIO BATTISTINI</td><td>1</td></tr><tr><td>MAURICIO EDUARDO B. MARQUES</td><td>1</td></tr><tr><td>LILIAN MOTTA M.CARVALHO</td><td>1</td></tr><tr><td>MIKAELY THAYS OLIVEIRA PEREIRA</td><td>1</td></tr><tr><td>MILENA ELISA GOES DIAS SILVA</td><td>1</td></tr><tr><td>RAFHE MASSAD NETO</td><td>1</td></tr><tr><td>RAFAELA MORETTO MARCHIOSO</td><td>1</td></tr><tr><td>NATALIA VIEIRA</td><td>1</td></tr><tr><td>NEILOR TEÓFILO</td><td>1</td></tr><tr><td>ORIVAL M FERREIRA DA SILVA</td><td>1</td></tr><tr><td>PAOLA  MANIASSO</td><td>1</td></tr><tr><td>PAOLA F MANIASSO</td><td>1</td></tr><tr><td>PAOLA F.MONIASSO</td><td>1</td></tr><tr><td>MAURICIO MARQUES</td><td>1</td></tr><tr><td>RENATO FERRACIU SALTAO</td><td>1</td></tr><tr><td>LUANA RAVELLU PEIXOTO</td><td>1</td></tr><tr><td>RENATA IARA ELIAS CRUZ</td><td>1</td></tr><tr><td>LUCAS BONTEMPO</td><td>1</td></tr><tr><td>LUCAS RENOFIO BRONDI</td><td>1</td></tr><tr><td>LUCIANA MARCOLINO TINEL</td><td>1</td></tr><tr><td>RENATA ELIAS CURY</td><td>1</td></tr><tr><td>LUIS FERNANDO COIMBRA</td><td>1</td></tr><tr><td>LUIS KANHITI OHAROMARI</td><td>1</td></tr><tr><td>RAPHE MASSAD NETTO</td><td>1</td></tr><tr><td>LUIZ CELSO MANFRIO</td><td>1</td></tr><tr><td>LUIZ CELSO MANFRO</td><td>1</td></tr><tr><td>DRA LUCIANA TINELLI</td><td>1</td></tr><tr><td>RAYSSA FABIANA CHAMMA</td><td>1</td></tr><tr><td>LUIZ CELSO ZANETTO MANFIO</td><td>1</td></tr><tr><td>LUIZ F.COIMBRA</td><td>1</td></tr><tr><td>LUIZ GUSTAVO RAMOS</td><td>1</td></tr><tr><td>Larrayne Pereira Ramos</td><td>1</td></tr><tr><td>MAGDIEL LAYSON TORRES MORAIS</td><td>1</td></tr><tr><td>MAGDIEL MORAIS</td><td>1</td></tr><tr><td>RENATA ELIAS</td><td>1</td></tr></tbody>
+        </table>
+      </div>
+      <div class="note">Nomes normalizados (maiúsculas/acentos/espaços) para reduzir duplicidades de digitação. Pequenas variações de grafia ainda podem existir na planilha original.</div>
+    </div>
+  </div>
+</div>
+
+<footer>Gerado automaticamente a partir de Relatorio_de_obito_2025.xlsx</footer>
+
+<script>
+const DATA = {"meses": ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"], "por_mes": [102, 104, 99, 94, 102, 109, 115, 111, 95, 86, 104, 96], "idade_mes": [53.6, 61.5, 65.1, 66.9, 61.5, 209.3, 65.3, 68.7, 65.2, 60.7, 63.3, 62.2], "media_idade": 73.8, "contra_labels": ["Contra indicação pela idade", "Livre para abordagem", "Contra indicação pela doença"], "contra_values": [341, 316, 147], "top_medicos_labels": ["LUIZ CELSO ZANOTTO MANFIO", "RENATA IANA ELIAS", "PEDRO GUIMARAES", "THALLYSON PORTO", "MOISES DE OLIVEIRA LARA", "LAIS FERREIRA", "LAIS FERREIRA SILVA", "RODRIGO ARTHUR DE FARIA", "DOUGLAS ROBERTO ZAMARIM", "JESSICA YACHIO WIEZEL", "PEDRO GUSTAVO MENEZES GUIMARAES", "ALINE BURATTI", "LUARA FRUGOLI", "VITOR GENNARI", "RENATA IANA ELIAS CRUZ"], "top_medicos_values": [15, 15, 15, 15, 17, 17, 17, 17, 18, 19, 21, 28, 29, 31, 41], "sim": 34, "nao": 732};
+Chart.defaults.font.family = "Inter, Segoe UI, Arial, sans-serif";
+Chart.defaults.color = "#4b5563";
+
+new Chart(document.getElementById('chartMes'), {
+  type: 'bar',
+  data: {
+    labels: DATA.meses,
+    datasets: [{
+      label: 'Declarações de Óbito',
+      data: DATA.por_mes,
+      backgroundColor: '#2563eb',
+      borderRadius: 6,
+      maxBarThickness: 46,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (c) => ` ${c.parsed.y} declarações` } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, grid: { color: '#eef0f3' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartIdade'), {
+  type: 'line',
+  data: {
+    labels: DATA.meses,
+    datasets: [
+      {
+        label: 'Média de idade',
+        data: DATA.idade_mes,
+        borderColor: '#7c3aed',
+        backgroundColor: '#7c3aed',
+        tension: 0.3,
+        pointRadius: 4,
+        spanGaps: true,
+      },
+      {
+        label: 'Média geral (' + DATA.media_idade + ')',
+        data: DATA.meses.map(() => DATA.media_idade),
+        borderColor: '#f59e0b',
+        borderDash: [6,4],
+        pointRadius: 0,
+        borderWidth: 1.5,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.parsed.y} anos` } } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: '#eef0f3' }, title: { display:true, text:'Idade média (anos)' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartContra'), {
+  type: 'doughnut',
+  data: {
+    labels: DATA.contra_labels,
+    datasets: [{
+      data: DATA.contra_values,
+      backgroundColor: ['#2563eb', '#f59e0b', '#ef4444'],
+      borderWidth: 2, borderColor: '#fff',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '58%',
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (c) => {
+        const total = c.dataset.data.reduce((a,b)=>a+b,0);
+        const pct = (c.parsed/total*100).toFixed(1);
+        return ` ${c.label}: ${c.parsed} (${pct}%)`;
+      } } } }
+  }
+});
+
+new Chart(document.getElementById('chartAbordado'), {
+  type: 'bar',
+  data: {
+    labels: ['Não abordado', 'Abordado'],
+    datasets: [{
+      data: [DATA.nao, DATA.sim],
+      backgroundColor: ['#ef4444', '#22c55e'],
+      borderRadius: 6,
+      maxBarThickness: 90,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, grid: { color: '#eef0f3' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartMedico'), {
+  type: 'bar',
+  data: {
+    labels: DATA.top_medicos_labels,
+    datasets: [{
+      data: DATA.top_medicos_values,
+      backgroundColor: '#0ea5e9',
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, grid: { color: '#eef0f3' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
